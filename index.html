@@ -2,549 +2,990 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ASAExams | منصة الاختبارات</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASAExams | منصة الاختبارات</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6fa;--card:#fff;--text:#182235;--muted:#778196;
+  --primary:#3157d5;--border:#e5e9f1;--input:#f8f9fc;
+  --green:#168653;--red:#d33d3d;--shadow:0 8px 30px rgba(0,0,0,.04)
+}
+body.dark{
+  --bg:#101827;--card:#192438;--text:#f1f4fa;--muted:#a2aec2;
+  --primary:#6d8cff;--border:#2c3a50;--input:#111d30;
+  --green:#42c98a;--red:#ff7777;--shadow:0 8px 30px rgba(0,0,0,.15)
+}
+body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:.2s}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.theme-btn{
+  position:fixed;top:16px;left:18px;z-index:20;
+  background:var(--card);border:1px solid var(--border);
+  color:var(--text);border-radius:12px;padding:10px 13px;font-size:18px
+}
 
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Auth */
+.auth-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-box{
+  width:100%;max-width:430px;background:var(--card);
+  border:1px solid var(--border);border-radius:20px;padding:35px;
+  box-shadow:var(--shadow)
+}
+.logo{text-align:center;margin-bottom:28px}
+.logo-icon{
+  width:58px;height:58px;margin:0 auto 13px;background:var(--primary);
+  color:white;border-radius:16px;display:flex;align-items:center;
+  justify-content:center;font-size:25px;font-weight:bold
+}
+.logo h1{font-size:27px}
+.logo p{color:var(--muted);font-size:13px;margin-top:8px}
+.tabs{display:flex;background:var(--input);border-radius:12px;padding:5px;margin-bottom:22px;gap:5px}
+.tab{flex:1;padding:12px;border:0;background:transparent;color:var(--muted);border-radius:9px;font-weight:bold}
+.tab.active{background:var(--primary);color:white}
+.field{margin-bottom:17px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:9px}
+input,textarea,select{
+  width:100%;padding:13px;border-radius:10px;border:1px solid var(--border);
+  background:var(--input);color:var(--text);font-size:14px;outline:none
+}
+textarea{resize:vertical;min-height:90px}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+.main-btn{
+  border:0;border-radius:10px;background:var(--primary);color:white;
+  padding:13px 18px;font-size:14px;font-weight:bold
+}
+.main-btn:disabled{opacity:.6;cursor:not-allowed}
+.full-btn{width:100%;margin-top:5px}
+.message{display:none;padding:12px;border-radius:9px;margin-bottom:16px;font-size:13px;line-height:1.7}
+.message.error{display:block;background:#feecec;color:#b42318}
+.message.success{display:block;background:#e6f7ed;color:#167647}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
 
-    :root {
-      --bg: #f4f6fa;
-      --card: #ffffff;
-      --text: #182235;
-      --muted: #778196;
-      --primary: #3157d5;
-      --border: #e5e9f1;
-      --input: #f8f9fc;
-    }
+/* Dashboard layout */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:250px;background:var(--card);border-left:1px solid var(--border);
+  padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0
+}
+.side-brand{display:flex;align-items:center;gap:11px;padding:0 8px 28px}
+.side-brand .logo-icon{width:43px;height:43px;border-radius:12px;margin:0;font-size:20px}
+.side-brand h2{font-size:19px}
+.side-brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.side-label{font-size:11px;color:var(--muted);padding:10px 12px}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:11px;
+  border:0;background:transparent;color:var(--muted);padding:13px 12px;
+  border-radius:10px;text-align:right;font-size:13px;margin-bottom:4px
+}
+.nav-btn:hover,.nav-btn.active{background:var(--input);color:var(--primary);font-weight:bold}
+.nav-icon{width:22px;text-align:center;font-size:17px}
+.sidebar-bottom{margin-top:auto;padding-top:20px;border-top:1px solid var(--border)}
+.user-mini{padding:10px 8px 16px;font-size:13px;line-height:1.8}
+.user-mini span{display:block;color:var(--muted);font-size:11px}
+.logout-btn{
+  width:100%;padding:12px;border:1px solid var(--border);
+  border-radius:10px;background:var(--input);color:var(--red);font-weight:bold
+}
+.main-area{flex:1;min-width:0;padding:28px 32px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:15px}
+.topbar h1{font-size:23px}
+.topbar p{color:var(--muted);font-size:12px;margin-top:7px}
+.content{max-width:1250px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.section-heading h2{font-size:18px}
+.section-heading p{font-size:12px;color:var(--muted);margin-top:6px}
 
-    body.dark {
-      --bg: #101827;
-      --card: #192438;
-      --text: #f1f4fa;
-      --muted: #a2aec2;
-      --primary: #6d8cff;
-      --border: #2c3a50;
-      --input: #111d30;
-    }
+/* Cards and tables */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:25px}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:15px;padding:20px;box-shadow:var(--shadow)
+}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-icon{
+  width:40px;height:40px;border-radius:12px;background:var(--input);
+  display:flex;align-items:center;justify-content:center;font-size:19px
+}
+.stat-card p{color:var(--muted);font-size:12px;margin-top:15px}
+.stat-card h3{font-size:26px;margin-top:8px}
+.panel{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:15px;padding:20px;margin-bottom:20px;box-shadow:var(--shadow)
+}
+.panel-title{font-size:15px;font-weight:bold;margin-bottom:18px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:580px}
+th,td{padding:14px 12px;text-align:right;border-bottom:1px solid var(--border);font-size:12px}
+th{color:var(--muted);font-weight:bold;background:var(--input)}
+tr:last-child td{border-bottom:0}
+.empty{text-align:center;color:var(--muted);padding:30px!important}
+.badge{
+  display:inline-block;padding:5px 9px;border-radius:20px;
+  font-size:11px;font-weight:bold;background:var(--input);color:var(--muted)
+}
+.badge.green{background:#e6f7ed;color:#167647}
+.badge.red{background:#feecec;color:#b42318}
+.badge.orange{background:#fff3df;color:#9a6200}
+body.dark .badge.green{background:#173c31;color:#75d9a8}
+body.dark .badge.red{background:#48272d;color:#ff9999}
+body.dark .badge.orange{background:#49391f;color:#ffd18a}
+.small-btn{
+  padding:7px 10px;border:1px solid var(--border);border-radius:8px;
+  background:var(--input);color:var(--text);font-size:11px;font-weight:bold
+}
+.small-btn.danger{color:var(--red)}
+.search-input{max-width:300px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.form-panel{max-width:650px}
+.form-actions{display:flex;gap:10px;margin-top:15px}
+.secondary-btn{
+  padding:12px 17px;border:1px solid var(--border);border-radius:10px;
+  background:var(--input);color:var(--text);font-weight:bold
+}
+.notice{background:var(--input);border:1px solid var(--border);padding:14px;border-radius:10px;color:var(--muted);font-size:12px;line-height:1.8}
+.mobile-menu{display:none}
+.loading{text-align:center;padding:25px;color:var(--muted);font-size:13px}
+.student-placeholder{
+  background:var(--card);border:1px solid var(--border);
+  padding:35px;border-radius:16px;text-align:center;line-height:2
+}
 
-    body {
-      font-family: Tahoma, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      transition: .2s;
-    }
-
-    .theme-btn {
-      position: fixed;
-      top: 20px;
-      left: 20px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 14px;
-      cursor: pointer;
-      font-size: 18px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 430px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 35px;
-      box-shadow: 0 12px 40px rgba(0,0,0,.06);
-    }
-
-    .logo {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-
-    .logo-icon {
-      width: 58px;
-      height: 58px;
-      margin: 0 auto 13px;
-      background: var(--primary);
-      color: white;
-      border-radius: 16px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-size: 25px;
-      font-weight: bold;
-    }
-
-    .logo h1 {
-      font-size: 27px;
-      letter-spacing: 1px;
-    }
-
-    .logo p {
-      color: var(--muted);
-      font-size: 13px;
-      margin-top: 8px;
-    }
-
-    .tabs {
-      display: flex;
-      background: var(--input);
-      border-radius: 12px;
-      padding: 5px;
-      margin-bottom: 25px;
-      gap: 5px;
-    }
-
-    .tab {
-      flex: 1;
-      padding: 12px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      border-radius: 9px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: bold;
-    }
-
-    .tab.active {
-      background: var(--primary);
-      color: white;
-    }
-
-    .field { margin-bottom: 18px; }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: bold;
-      margin-bottom: 9px;
-    }
-
-    input {
-      width: 100%;
-      padding: 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--input);
-      color: var(--text);
-      font-size: 15px;
-      outline: none;
-      direction: rtl;
-    }
-
-    input:focus { border-color: var(--primary); }
-    input::placeholder { color: var(--muted); }
-
-    .main-btn {
-      width: 100%;
-      padding: 15px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: white;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-
-    .main-btn:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
-
-    .message {
-      display: none;
-      padding: 12px;
-      border-radius: 9px;
-      margin-bottom: 17px;
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .message.error {
-      display: block;
-      background: #feecec;
-      color: #b42318;
-    }
-
-    .message.success {
-      display: block;
-      background: #e6f7ed;
-      color: #167647;
-    }
-
-    .footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      margin-top: 25px;
-    }
-
-    .hidden { display: none !important; }
-
-    .welcome {
-      text-align: center;
-      line-height: 2;
-    }
-
-    .welcome h2 { margin-bottom: 10px; }
-    .welcome p { color: var(--muted); }
-
-    .account-info {
-      background: var(--input);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px;
-      margin: 20px 0;
-      text-align: right;
-      font-size: 14px;
-    }
-
-    @media(max-width: 480px) {
-      .container { padding: 25px 20px; }
-    }
-  </style>
+@media(max-width:950px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .sidebar{width:215px}
+  .main-area{padding:22px}
+}
+@media(max-width:650px){
+  .app{display:block}
+  .sidebar{
+    display:none;position:fixed;z-index:15;top:0;right:0;bottom:0;
+    width:260px;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)
+  }
+  .sidebar.open{display:flex}
+  .main-area{padding:20px 14px}
+  .topbar{padding-left:48px}
+  .topbar h1{font-size:19px}
+  .mobile-menu{
+    display:block;border:1px solid var(--border);background:var(--card);
+    color:var(--text);padding:9px 12px;border-radius:9px;font-size:18px
+  }
+  .stats-grid{gap:10px}
+  .stat-card{padding:14px}
+  .stat-card h3{font-size:22px}
+  .auth-box{padding:25px 20px}
+}
+</style>
 </head>
 
 <body>
 
 <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
 
-<div class="container" id="authContainer">
+<!-- تسجيل الدخول -->
+<div class="auth-page" id="authContainer">
+  <div class="auth-box">
+    <div class="logo">
+      <div class="logo-icon">A</div>
+      <h1>ASAExams</h1>
+      <p>منصة الاختبارات الإلكترونية</p>
+    </div>
 
-  <div class="logo">
-    <div class="logo-icon">A</div>
-    <h1>ASAExams</h1>
-    <p>منصة الاختبارات الإلكترونية</p>
+    <div class="tabs">
+      <button class="tab active" id="loginTab" onclick="showForm('login')">تسجيل الدخول</button>
+      <button class="tab" id="signupTab" onclick="showForm('signup')">إنشاء حساب</button>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label>رقم الهاتف</label>
+        <input id="loginPhone" type="tel" maxlength="11" inputmode="numeric" placeholder="أدخل رقم الهاتف" required>
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" required>
+      </div>
+      <button class="main-btn full-btn" type="submit">تسجيل الدخول</button>
+    </form>
+
+    <form id="signupForm" class="hidden">
+      <div class="field">
+        <label>الاسم بالكامل</label>
+        <input id="signupName" type="text" placeholder="أدخل اسمك بالكامل" required>
+      </div>
+      <div class="field">
+        <label>رقم الهاتف</label>
+        <input id="signupPhone" type="tel" maxlength="11" inputmode="numeric" placeholder="11 رقمًا" required>
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input id="signupPassword" type="password" minlength="6" placeholder="6 أحرف على الأقل" required>
+      </div>
+      <div class="field">
+        <label>تأكيد كلمة المرور</label>
+        <input id="confirmPassword" type="password" minlength="6" placeholder="أعد كتابة كلمة المرور" required>
+      </div>
+      <button class="main-btn full-btn" type="submit">إنشاء الحساب</button>
+    </form>
+
+    <div class="footer">ASAExams © 2026 - جميع الحقوق محفوظة</div>
   </div>
-
-  <div class="tabs">
-    <button class="tab active" id="loginTab" onclick="showForm('login')">
-      تسجيل الدخول
-    </button>
-    <button class="tab" id="signupTab" onclick="showForm('signup')">
-      إنشاء حساب
-    </button>
-  </div>
-
-  <div id="message" class="message"></div>
-
-  <form id="loginForm">
-    <div class="field">
-      <label>رقم الهاتف</label>
-      <input id="loginPhone" type="tel" maxlength="11"
-        inputmode="numeric" placeholder="أدخل رقم الهاتف" required>
-    </div>
-
-    <div class="field">
-      <label>كلمة المرور</label>
-      <input id="loginPassword" type="password"
-        placeholder="أدخل كلمة المرور" required>
-    </div>
-
-    <button class="main-btn" type="submit">تسجيل الدخول</button>
-  </form>
-
-  <form id="signupForm" class="hidden">
-    <div class="field">
-      <label>الاسم بالكامل</label>
-      <input id="signupName" type="text"
-        placeholder="أدخل اسمك بالكامل" required>
-    </div>
-
-    <div class="field">
-      <label>رقم الهاتف</label>
-      <input id="signupPhone" type="tel" maxlength="11"
-        inputmode="numeric" placeholder="11 رقمًا" required>
-    </div>
-
-    <div class="field">
-      <label>كلمة المرور</label>
-      <input id="signupPassword" type="password"
-        minlength="6" placeholder="6 أحرف على الأقل" required>
-    </div>
-
-    <div class="field">
-      <label>تأكيد كلمة المرور</label>
-      <input id="confirmPassword" type="password"
-        minlength="6" placeholder="أعد كتابة كلمة المرور" required>
-    </div>
-
-    <button class="main-btn" type="submit">إنشاء الحساب</button>
-  </form>
-
-  <div class="footer">
-    ASAExams © 2026 - جميع الحقوق محفوظة
-  </div>
-
 </div>
 
-<div class="container hidden" id="dashboard">
-  <div class="welcome">
-    <div class="logo-icon">A</div>
-    <h2 id="welcomeTitle">مرحبًا بك</h2>
-    <p>تم تسجيل الدخول بنجاح</p>
+<!-- لوحة التحكم -->
+<div class="app hidden" id="app">
 
-    <div class="account-info" id="accountInfo"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <div class="logo-icon">A</div>
+      <div>
+        <h2>ASAExams</h2>
+        <small>لوحة إدارة المنصة</small>
+      </div>
+    </div>
 
-    <button class="main-btn" onclick="logout()">تسجيل الخروج</button>
-  </div>
+    <div class="side-label">القائمة الرئيسية</div>
+
+    <nav id="adminNav">
+      <button class="nav-btn active" data-page="overview" onclick="navigate('overview')">
+        <span class="nav-icon">▦</span> نظرة عامة
+      </button>
+      <button class="nav-btn" data-page="exams" onclick="navigate('exams')">
+        <span class="nav-icon">📝</span> الامتحانات
+      </button>
+      <button class="nav-btn" data-page="students" onclick="navigate('students')">
+        <span class="nav-icon">👥</span> الطلاب
+      </button>
+      <button class="nav-btn" data-page="results" onclick="navigate('results')">
+        <span class="nav-icon">📊</span> النتائج
+      </button>
+      <button class="nav-btn" data-page="activity" onclick="navigate('activity')">
+        <span class="nav-icon">📋</span> سجل النشاط
+      </button>
+    </nav>
+
+    <div id="studentNav" class="hidden">
+      <button class="nav-btn active" onclick="navigate('studentHome')">
+        <span class="nav-icon">🏠</span> الرئيسية
+      </button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-mini">
+        <strong id="sideUserName">المستخدم</strong>
+        <span id="sideUserRole">الحساب</span>
+      </div>
+      <button class="logout-btn" onclick="logout()">↩ تسجيل الخروج</button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="mobile-menu" onclick="toggleSidebar()">☰</button>
+        <div>
+          <h1 id="pageTitle">نظرة عامة</h1>
+          <p id="pageSubtitle">مرحبًا بك في لوحة تحكم ASAExams</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- نظرة عامة -->
+      <section class="page active" id="page-overview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon">👥</span></div>
+            <p>إجمالي الطلاب</p>
+            <h3 id="statStudents">—</h3>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon">📝</span></div>
+            <p>إجمالي الامتحانات</p>
+            <h3 id="statExams">—</h3>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon">📊</span></div>
+            <p>المحاولات المكتملة</p>
+            <h3 id="statAttempts">—</h3>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon">🎯</span></div>
+            <p>متوسط الدرجات</p>
+            <h3 id="statAverage">—</h3>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-heading">
+            <div>
+              <h2>أحدث الامتحانات</h2>
+              <p>آخر الامتحانات المضافة إلى المنصة</p>
+            </div>
+            <button class="small-btn" onclick="navigate('exams')">عرض الكل</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>اسم الامتحان</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead>
+              <tbody id="recentExamsTable"><tr><td colspan="3" class="empty">جاري التحميل...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- الامتحانات -->
+      <section class="page" id="page-exams">
+        <div id="examListView">
+          <div class="section-heading">
+            <div>
+              <h2>إدارة الامتحانات</h2>
+              <p>عرض وإنشاء ومتابعة الامتحانات</p>
+            </div>
+            <button class="main-btn" onclick="showCreateExam()">+ إنشاء امتحان</button>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>اسم الامتحان</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>الإجراء</th></tr></thead>
+                <tbody id="examsTable"><tr><td colspan="4" class="empty">جاري التحميل...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="createExamView" class="hidden">
+          <div class="section-heading">
+            <div>
+              <h2>إنشاء امتحان جديد</h2>
+              <p>سيتم إنشاء الامتحان كمسودة</p>
+            </div>
+          </div>
+          <div class="panel form-panel">
+            <div id="examMessage" class="message"></div>
+            <form id="createExamForm">
+              <div class="field">
+                <label>عنوان الامتحان</label>
+                <input id="examTitle" type="text" placeholder="مثال: امتحان المحاسبة - الوحدة الأولى" required>
+              </div>
+              <div class="field">
+                <label>وصف الامتحان</label>
+                <textarea id="examDescription" placeholder="اكتب وصفًا مختصرًا للامتحان (اختياري)"></textarea>
+              </div>
+              <div class="notice">سيتم حفظ الامتحان بحالة «مسودة». إضافة الأسئلة ونشر الامتحان ستكون في الخطوة التالية.</div>
+              <div class="form-actions">
+                <button class="main-btn" id="createExamBtn" type="submit">إنشاء الامتحان</button>
+                <button class="secondary-btn" type="button" onclick="hideCreateExam()">إلغاء</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- الطلاب -->
+      <section class="page" id="page-students">
+        <div class="section-heading">
+          <div>
+            <h2>إدارة الطلاب</h2>
+            <p>عرض حسابات الطلاب والتحكم في تفعيلها</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <input class="search-input" id="studentSearch" type="search" placeholder="ابحث بالاسم أو رقم الهاتف..." oninput="renderStudents()">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>اسم الطالب</th><th>رقم الهاتف</th><th>الحالة</th><th>تاريخ التسجيل</th><th>الإجراء</th></tr></thead>
+              <tbody id="studentsTable"><tr><td colspan="5" class="empty">جاري التحميل...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- النتائج -->
+      <section class="page" id="page-results">
+        <div class="section-heading">
+          <div>
+            <h2>نتائج الطلاب</h2>
+            <p>عرض المحاولات والدرجات المسجلة</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>اسم الطالب</th><th>الامتحان</th><th>الدرجة</th><th>النسبة</th><th>الحالة</th><th>تاريخ التسليم</th></tr></thead>
+              <tbody id="resultsTable"><tr><td colspan="6" class="empty">جاري التحميل...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- سجل النشاط -->
+      <section class="page" id="page-activity">
+        <div class="section-heading">
+          <div>
+            <h2>سجل النشاط</h2>
+            <p>متابعة الأنشطة الإدارية المسجلة</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>النشاط</th><th>التفاصيل</th><th>التاريخ</th></tr></thead>
+              <tbody id="activityTable"><tr><td colspan="3" class="empty">جاري التحميل...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- واجهة الطالب -->
+      <section class="page" id="page-studentHome">
+        <div class="student-placeholder">
+          <div class="logo-icon">A</div>
+          <h2>أهلًا بك في ASAExams</h2>
+          <p>تم تسجيل الدخول بنجاح.</p>
+          <p style="color:var(--muted)">ستظهر الامتحانات المتاحة هنا بعد تجهيز قسم الامتحانات.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
 </div>
 
 <script>
-  // Supabase connection
-  const SUPABASE_URL = "https://rxuvfgpaprscatmyyavp.supabase.co";
+const SUPABASE_URL = "https://rxuvfgpaprscatmyyavp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WAu_NVJD5scxTwaGkL4fgw_hLY13nOi";
 
-  const SUPABASE_KEY =
-    "sb_publishable_WAu_NVJD5scxTwaGkL4fgw_hLY13nOi";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
 
-  const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
+let currentProfile = null;
+let currentPage = "overview";
+let studentsData = [];
+let examsData = [];
+let attemptsData = [];
+let profilesData = [];
+let activityData = [];
 
-  const $ = id => document.getElementById(id);
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[char]));
+}
 
-  let currentForm = "login";
-  let currentProfile = null;
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (isNaN(date)) return "—";
+  return date.toLocaleDateString("ar-EG");
+}
 
-  // Theme
-  function applyTheme(theme) {
-    document.body.classList.toggle("dark", theme === "dark");
-    $("themeBtn").textContent = theme === "dark" ? "☀️" : "🌙";
+function showMessage(message, type) {
+  $("message").textContent = message;
+  $("message").className = "message " + type;
+}
+
+function hideMessage() {
+  $("message").textContent = "";
+  $("message").className = "message";
+}
+
+function showForm(type) {
+  $("loginForm").classList.toggle("hidden", type !== "login");
+  $("signupForm").classList.toggle("hidden", type !== "signup");
+  $("loginTab").classList.toggle("active", type === "login");
+  $("signupTab").classList.toggle("active", type === "signup");
+  hideMessage();
+}
+
+function emailFromPhone(phone) {
+  return phone + "@asaexams.local";
+}
+
+function validPhone(phone) {
+  return /^[0-9]{11}$/.test(phone);
+}
+
+function setLoading(form, loading) {
+  const btn = form.querySelector('button[type="submit"]');
+  btn.disabled = loading;
+  if (form.id === "loginForm") {
+    btn.textContent = loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول";
+  } else if (form.id === "signupForm") {
+    btn.textContent = loading ? "جاري إنشاء الحساب..." : "إنشاء الحساب";
+  }
+}
+
+/* المظهر */
+function applyTheme(theme) {
+  document.body.classList.toggle("dark", theme === "dark");
+  $("themeBtn").textContent = theme === "dark" ? "☀️" : "🌙";
+}
+
+function toggleTheme() {
+  const theme = document.body.classList.contains("dark") ? "light" : "dark";
+  applyTheme(theme);
+
+  if (currentProfile) {
+    localStorage.setItem("asa_user_theme_" + currentProfile.id, theme);
+    saveThemeToDatabase(theme);
+  } else {
+    localStorage.setItem("asa_theme", theme);
+  }
+}
+
+async function saveThemeToDatabase(theme) {
+  if (!currentProfile) return;
+  const { error } = await supabaseClient
+    .from("user_preferences")
+    .upsert({
+      user_id: currentProfile.id,
+      theme: theme,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+
+  if (error) console.warn("تعذر حفظ المظهر في قاعدة البيانات:", error.message);
+}
+
+async function loadUserTheme() {
+  let theme = localStorage.getItem("asa_user_theme_" + currentProfile.id) || "light";
+
+  const { data, error } = await supabaseClient
+    .from("user_preferences")
+    .select("theme")
+    .eq("user_id", currentProfile.id)
+    .maybeSingle();
+
+  if (!error && data && data.theme) {
+    theme = data.theme;
+    localStorage.setItem("asa_user_theme_" + currentProfile.id, theme);
   }
 
-  function getSavedTheme() {
-    if (currentProfile) {
-      return localStorage.getItem("asa_user_theme_" + currentProfile.id) || "light";
-    }
+  applyTheme(theme);
+}
 
-    return localStorage.getItem("asa_theme") || "light";
-  }
+/* التسجيل */
+$("signupForm").addEventListener("submit", async e => {
+  e.preventDefault();
 
-  function toggleTheme() {
-    const dark = !document.body.classList.contains("dark");
-    const theme = dark ? "dark" : "light";
+  const form = e.currentTarget;
+  const name = $("signupName").value.trim();
+  const phone = $("signupPhone").value.trim();
+  const password = $("signupPassword").value;
+  const confirm = $("confirmPassword").value;
 
-    applyTheme(theme);
+  if (!validPhone(phone)) return showMessage("رقم الهاتف يجب أن يتكون من 11 رقمًا.", "error");
+  if (password.length < 6) return showMessage("كلمة المرور يجب ألا تقل عن 6 أحرف.", "error");
+  if (password !== confirm) return showMessage("كلمتا المرور غير متطابقتين.", "error");
 
-    if (currentProfile) {
-      localStorage.setItem("asa_user_theme_" + currentProfile.id, theme);
-    } else {
-      localStorage.setItem("asa_theme", theme);
-    }
-  }
+  setLoading(form, true);
+  hideMessage();
 
-  applyTheme(getSavedTheme());
-
-  // Forms
-  function showForm(type) {
-    currentForm = type;
-
-    $("loginForm").classList.toggle("hidden", type !== "login");
-    $("signupForm").classList.toggle("hidden", type !== "signup");
-
-    $("loginTab").classList.toggle("active", type === "login");
-    $("signupTab").classList.toggle("active", type === "signup");
-
-    hideMessage();
-  }
-
-  function showMessage(message, type) {
-    $("message").textContent = message;
-    $("message").className = "message " + type;
-  }
-
-  function hideMessage() {
-    $("message").textContent = "";
-    $("message").className = "message";
-  }
-
-  function emailFromPhone(phone) {
-    return phone + "@asaexams.local";
-  }
-
-  function validPhone(phone) {
-    return /^[0-9]{11}$/.test(phone);
-  }
-
-  function setLoading(form, loading) {
-    const btn = form.querySelector("button[type=submit]");
-    btn.disabled = loading;
-    btn.textContent = loading ? "جاري التنفيذ..." :
-      (form.id === "loginForm" ? "تسجيل الدخول" : "إنشاء الحساب");
-  }
-
-  // Signup
-  $("signupForm").addEventListener("submit", async e => {
-    e.preventDefault();
-
-    const form = e.currentTarget;
-    const name = $("signupName").value.trim();
-    const phone = $("signupPhone").value.trim();
-    const password = $("signupPassword").value;
-    const confirm = $("confirmPassword").value;
-
-    if (!validPhone(phone)) {
-      return showMessage("رقم الهاتف يجب أن يتكون من 11 رقمًا.", "error");
-    }
-
-    if (password.length < 6) {
-      return showMessage("كلمة المرور يجب ألا تقل عن 6 أحرف.", "error");
-    }
-
-    if (password !== confirm) {
-      return showMessage("كلمتا المرور غير متطابقتين.", "error");
-    }
-
-    setLoading(form, true);
-    hideMessage();
-
-    try {
-      const { data, error } = await supabaseClient.auth.signUp({
-        email: emailFromPhone(phone),
-        password: password,
-        options: {
-          data: {
-            phone: phone,
-            display_name: name
-          }
-        }
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        await loadAccount(data.user);
-      } else {
-        showMessage(
-          "تم إنشاء الحساب. حاول تسجيل الدخول الآن.",
-          "success"
-        );
-        showForm("login");
-        $("loginPhone").value = phone;
-      }
-
-    } catch (error) {
-      showMessage(error.message, "error");
-    } finally {
-      setLoading(form, false);
-    }
-  });
-
-  // Login
-  $("loginForm").addEventListener("submit", async e => {
-    e.preventDefault();
-
-    const form = e.currentTarget;
-    const phone = $("loginPhone").value.trim();
-    const password = $("loginPassword").value;
-
-    if (!validPhone(phone)) {
-      return showMessage("أدخل رقم هاتف صحيحًا مكونًا من 11 رقمًا.", "error");
-    }
-
-    setLoading(form, true);
-    hideMessage();
-
-    try {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: emailFromPhone(phone),
-        password: password
-      });
-
-      if (error) throw error;
-
-      await loadAccount(data.user);
-
-    } catch (error) {
-      showMessage("رقم الهاتف أو كلمة المرور غير صحيحة.", "error");
-    } finally {
-      setLoading(form, false);
-    }
-  });
-
-  // Load account
-  async function loadAccount(user) {
-    const { data: profile, error } = await supabaseClient
-      .from("profiles")
-      .select("id, phone, display_name, role, is_active")
-      .eq("id", user.id)
-      .single();
-
-    if (error || !profile) {
-      await supabaseClient.auth.signOut();
-      throw new Error("تعذر تحميل بيانات الحساب.");
-    }
-
-    if (!profile.is_active) {
-      await supabaseClient.auth.signOut();
-      throw new Error("هذا الحساب معطل. يرجى التواصل مع الأدمن.");
-    }
-
-    currentProfile = profile;
-
-    applyTheme(getSavedTheme());
-
-    $("authContainer").classList.add("hidden");
-    $("dashboard").classList.remove("hidden");
-
-    $("welcomeTitle").textContent =
-      "أهلًا " + (profile.display_name || "بك");
-
-    $("accountInfo").textContent =
-      "رقم الهاتف: " + profile.phone +
-      " | نوع الحساب: " +
-      (profile.role === "admin" ? "أدمن" : "طالب");
-  }
-
-  // Logout
-  async function logout() {
-    const { error } = await supabaseClient.auth.signOut();
-
-    if (error) {
-      showMessage(error.message, "error");
-      return;
-    }
-
-    currentProfile = null;
-    applyTheme(localStorage.getItem("asa_theme") || "light");
-
-    $("dashboard").classList.add("hidden");
-    $("authContainer").classList.remove("hidden");
-    $("loginPassword").value = "";
-
-    showForm("login");
-  }
-
-  // Restore session
-  async function restoreSession() {
-    const { data, error } = await supabaseClient.auth.getSession();
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: emailFromPhone(phone),
+      password,
+      options: { data: { phone, display_name: name } }
+    });
 
     if (error) throw error;
 
-    if (data.session) {
-      await loadAccount(data.session.user);
+    if (data.session && data.user) {
+      await loadAccount(data.user);
+    } else {
+      showMessage("تم إنشاء الحساب. يمكنك تسجيل الدخول الآن.", "success");
+      showForm("login");
+      $("loginPhone").value = phone;
     }
+  } catch (error) {
+    showMessage(error.message || "حدث خطأ أثناء إنشاء الحساب.", "error");
+  } finally {
+    setLoading(form, false);
+  }
+});
+
+/* تسجيل الدخول */
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const phone = $("loginPhone").value.trim();
+  const password = $("loginPassword").value;
+
+  if (!validPhone(phone)) return showMessage("أدخل رقم هاتف صحيحًا مكونًا من 11 رقمًا.", "error");
+
+  setLoading(form, true);
+  hideMessage();
+
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: emailFromPhone(phone),
+      password
+    });
+
+    if (error) throw error;
+    await loadAccount(data.user);
+  } catch (error) {
+    showMessage("رقم الهاتف أو كلمة المرور غير صحيحة.", "error");
+  } finally {
+    setLoading(form, false);
+  }
+});
+
+/* تحميل الحساب */
+async function loadAccount(user) {
+  const { data: profile, error } = await supabaseClient
+    .from("profiles")
+    .select("id, phone, display_name, role, is_active")
+    .eq("id", user.id)
+    .single();
+
+  if (error || !profile) {
+    await supabaseClient.auth.signOut();
+    throw new Error("تعذر تحميل بيانات الحساب.");
   }
 
-  restoreSession().catch(error => {
-    console.error(error);
-    showMessage(error.message, "error");
-  });
-</script>
+  if (!profile.is_active) {
+    await supabaseClient.auth.signOut();
+    throw new Error("هذا الحساب معطل. يرجى التواصل مع الأدمن.");
+  }
 
+  currentProfile = profile;
+  await loadUserTheme();
+
+  $("authContainer").classList.add("hidden");
+  $("app").classList.remove("hidden");
+
+  $("sideUserName").textContent = profile.display_name || "المستخدم";
+  $("sideUserRole").textContent = profile.role === "admin" ? "مدير المنصة" : "طالب";
+
+  if (profile.role === "admin") {
+    $("adminNav").classList.remove("hidden");
+    $("studentNav").classList.add("hidden");
+    $("page-overview").classList.add("active");
+    $("page-studentHome").classList.remove("active");
+    navigate("overview");
+    await loadAdminData();
+  } else {
+    $("adminNav").classList.add("hidden");
+    $("studentNav").classList.remove("hidden");
+    navigate("studentHome");
+  }
+}
+
+/* التنقل */
+const pageInfo = {
+  overview: ["نظرة عامة", "مرحبًا بك في لوحة تحكم ASAExams"],
+  exams: ["الامتحانات", "إدارة الامتحانات وإنشاء امتحانات جديدة"],
+  students: ["الطلاب", "إدارة حسابات الطلاب"],
+  results: ["النتائج", "متابعة درجات ومحاولات الطلاب"],
+  activity: ["سجل النشاط", "متابعة الأنشطة الإدارية"],
+  studentHome: ["الرئيسية", "مرحبًا بك في منصة ASAExams"]
+};
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+
+  const target = $("page-" + page);
+  if (target) target.classList.add("active");
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.page === page);
+  });
+
+  $("pageTitle").textContent = pageInfo[page]?.[0] || "ASAExams";
+  $("pageSubtitle").textContent = pageInfo[page]?.[1] || "";
+  $("sidebar").classList.remove("open");
+}
+
+function toggleSidebar() {
+  $("sidebar").classList.toggle("open");
+}
+
+/* تحميل بيانات الأدمن */
+async function loadAdminData() {
+  $("recentExamsTable").innerHTML = '<tr><td colspan="3" class="empty">جاري التحميل...</td></tr>';
+
+  const results = await Promise.all([
+    supabaseClient.from("profiles")
+      .select("id, phone, display_name, role, is_active, created_at")
+      .eq("role", "student").order("created_at", { ascending: false }),
+
+    supabaseClient.from("exams")
+      .select("id, title, description, status, created_at, updated_at")
+      .order("created_at", { ascending: false }),
+
+    supabaseClient.from("attempts")
+      .select("id, exam_id, student_id, status, score, total_questions, started_at, submitted_at")
+      .order("started_at", { ascending: false }),
+
+    supabaseClient.from("activity_logs")
+      .select("id, admin_id, action, details, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100)
+  ]);
+
+  const [studentsResult, examsResult, attemptsResult, activityResult] = results;
+
+  if (studentsResult.error) console.error("Students:", studentsResult.error);
+  if (examsResult.error) console.error("Exams:", examsResult.error);
+  if (attemptsResult.error) console.error("Attempts:", attemptsResult.error);
+  if (activityResult.error) console.error("Activity:", activityResult.error);
+
+  studentsData = studentsResult.data || [];
+  examsData = examsResult.data || [];
+  attemptsData = attemptsResult.data || [];
+  activityData = activityResult.data || [];
+
+  renderOverview();
+  renderExams();
+  renderStudents();
+  renderResults();
+  renderActivity();
+}
+
+function renderOverview() {
+  const completed = attemptsData.filter(a => a.status === "submitted");
+  const average = completed.length
+    ? completed.reduce((sum, a) => sum + (Number(a.total_questions) > 0 ? Number(a.score || 0) / Number(a.total_questions) * 100 : 0), 0) / completed.length
+    : 0;
+
+  $("statStudents").textContent = studentsData.length;
+  $("statExams").textContent = examsData.length;
+  $("statAttempts").textContent = completed.length;
+  $("statAverage").textContent = average.toFixed(1) + "%";
+
+  const recent = examsData.slice(0, 5);
+  $("recentExamsTable").innerHTML = recent.length
+    ? recent.map(exam => `
+      <tr>
+        <td>${escapeHTML(exam.title)}</td>
+        <td>${statusBadge(exam.status)}</td>
+        <td>${formatDate(exam.created_at)}</td>
+      </tr>`).join("")
+    : '<tr><td colspan="3" class="empty">لا توجد امتحانات حتى الآن</td></tr>';
+}
+
+function statusBadge(status) {
+  const labels = {
+    draft: ["مسودة", "orange"],
+    published: ["منشور", "green"],
+    archived: ["مؤرشف", ""],
+    submitted: ["مكتملة", "green"],
+    in_progress: ["قيد الحل", "orange"]
+  };
+  const item = labels[status] || [status || "غير محدد", ""];
+  return `<span class="badge ${item[1]}">${escapeHTML(item[0])}</span>`;
+}
+
+/* الامتحانات */
+function renderExams() {
+  $("examsTable").innerHTML = examsData.length
+    ? examsData.map(exam => `
+      <tr>
+        <td>${escapeHTML(exam.title)}</td>
+        <td>${statusBadge(exam.status)}</td>
+        <td>${formatDate(exam.created_at)}</td>
+        <td><button class="small-btn" onclick="alert('سنضيف إدارة الأسئلة وتعديل الامتحان في الخطوة التالية.')">إدارة</button></td>
+      </tr>`).join("")
+    : '<tr><td colspan="4" class="empty">لا توجد امتحانات حتى الآن</td></tr>';
+}
+
+function showCreateExam() {
+  $("examListView").classList.add("hidden");
+  $("createExamView").classList.remove("hidden");
+  $("examMessage").className = "message";
+  $("examMessage").textContent = "";
+}
+
+function hideCreateExam() {
+  $("createExamView").classList.add("hidden");
+  $("examListView").classList.remove("hidden");
+  $("createExamForm").reset();
+}
+
+$("createExamForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const btn = $("createExamBtn");
+  const title = $("examTitle").value.trim();
+  const description = $("examDescription").value.trim();
+
+  if (!title) return;
+
+  btn.disabled = true;
+  btn.textContent = "جاري إنشاء الامتحان...";
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("exams")
+      .insert({
+        title,
+        description,
+        status: "draft",
+        created_by: currentProfile.id
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    hideCreateExam();
+    await loadAdminData();
+    navigate("exams");
+    alert("تم إنشاء الامتحان كمسودة بنجاح.");
+  } catch (error) {
+    $("examMessage").textContent = "تعذر إنشاء الامتحان: " + error.message;
+    $("examMessage").className = "message error";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "إنشاء الامتحان";
+  }
+});
+
+/* الطلاب */
+function renderStudents() {
+  const query = ($("studentSearch")?.value || "").trim().toLowerCase();
+
+  const filtered = studentsData.filter(student =>
+    String(student.display_name || "").toLowerCase().includes(query) ||
+    String(student.phone || "").includes(query)
+  );
+
+  $("studentsTable").innerHTML = filtered.length
+    ? filtered.map(student => `
+      <tr>
+        <td>${escapeHTML(student.display_name || "بدون اسم")}</td>
+        <td>${escapeHTML(student.phone)}</td>
+        <td>${student.is_active ? '<span class="badge green">نشط</span>' : '<span class="badge red">معطل</span>'}</td>
+        <td>${formatDate(student.created_at)}</td>
+        <td>
+          <button class="small-btn ${student.is_active ? "danger" : ""}"
+            onclick="toggleStudent('${student.id}', ${!student.is_active})">
+            ${student.is_active ? "تعطيل" : "تفعيل"}
+          </button>
+        </td>
+      </tr>`).join("")
+    : '<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة</td></tr>';
+}
+
+async function toggleStudent(id, newState) {
+  const student = studentsData.find(s => s.id === id);
+  if (!student) return;
+
+  const action = newState ? "تفعيل" : "تعطيل";
+  if (!confirm(`هل أنت متأكد من ${action} حساب ${student.display_name || student.phone}؟`)) return;
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update({ is_active: newState })
+    .eq("id", id);
+
+  if (error) {
+    alert("تعذر تحديث الحساب: " + error.message);
+    return;
+  }
+
+  await loadAdminData();
+}
+
+/* النتائج */
+function renderResults() {
+  const completed = attemptsData.filter(a => a.status === "submitted");
+
+  $("resultsTable").innerHTML = completed.length
+    ? completed.map(attempt => {
+      const student = studentsData.find(s => s.id === attempt.student_id);
+      const exam = examsData.find(e => e.id === attempt.exam_id);
+      const total = Number(attempt.total_questions || 0);
+      const score = Number(attempt.score || 0);
+      const percentage = total > 0 ? (score / total * 100).toFixed(1) : "0.0";
+
+      return `
+        <tr>
+          <td>${escapeHTML(student?.display_name || "طالب غير معروف")}</td>
+          <td>${escapeHTML(exam?.title || "امتحان غير معروف")}</td>
+          <td>${score} / ${total}</td>
+          <td>${percentage}%</td>
+          <td>${statusBadge("submitted")}</td>
+          <td>${formatDate(attempt.submitted_at)}</td>
+        </tr>`;
+    }).join("")
+    : '<tr><td colspan="6" class="empty">لا توجد نتائج مكتملة حتى الآن</td></tr>';
+}
+
+/* سجل النشاط */
+function renderActivity() {
+  $("activityTable").innerHTML = activityData.length
+    ? activityData.map(item => {
+      let details = "";
+      try {
+        details = typeof item.details === "string" ? item.details : JSON.stringify(item.details || {});
+      } catch {
+        details = "";
+      }
+
+      return `
+        <tr>
+          <td>${escapeHTML(item.action || "نشاط إداري")}</td>
+          <td>${escapeHTML(details)}</td>
+          <td>${formatDate(item.created_at)}</td>
+        </tr>`;
+    }).join("")
+    : '<tr><td colspan="3" class="empty">لا توجد أنشطة مسجلة حتى الآن</td></tr>';
+}
+
+/* تسجيل الخروج */
+async function logout() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert("تعذر تسجيل الخروج: " + error.message);
+    return;
+  }
+
+  currentProfile = null;
+  studentsData = [];
+  examsData = [];
+  attemptsData = [];
+  profilesData = [];
+  activityData = [];
+
+  $("app").classList.add("hidden");
+  $("authContainer").classList.remove("hidden");
+  $("loginPassword").value = "";
+  applyTheme(localStorage.getItem("asa_theme") || "light");
+  showForm("login");
+}
+
+/* استعادة الجلسة */
+async function restoreSession() {
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) throw error;
+
+  if (data.session) {
+    await loadAccount(data.session.user);
+  }
+}
+
+applyTheme(localStorage.getItem("asa_theme") || "light");
+
+restoreSession().catch(error => {
+  console.error(error);
+  $("authContainer").classList.remove("hidden");
+  showMessage(error.message || "تعذر استعادة الجلسة.", "error");
+});
+</script>
 </body>
 </html>
