@@ -1,0 +1,529 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASAExams | منصة الاختبارات</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --text: #182235;
+      --muted: #778196;
+      --primary: #3157d5;
+      --border: #e5e9f1;
+      --input: #f8f9fc;
+    }
+
+    body.dark {
+      --bg: #101827;
+      --card: #192438;
+      --text: #f1f4fa;
+      --muted: #a2aec2;
+      --primary: #6d8cff;
+      --border: #2c3a50;
+      --input: #111d30;
+    }
+
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: .2s;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 35px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.06);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .logo-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 13px;
+      background: var(--primary);
+      color: white;
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 25px;
+      font-weight: bold;
+    }
+
+    .logo h1 {
+      font-size: 27px;
+      letter-spacing: 1px;
+    }
+
+    .logo p {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--input);
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 25px;
+      gap: 5px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 9px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      direction: rtl;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    input::placeholder { color: var(--muted); }
+
+    .main-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .main-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .message {
+      display: none;
+      padding: 12px;
+      border-radius: 9px;
+      margin-bottom: 17px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .message.error {
+      display: block;
+      background: #feecec;
+      color: #b42318;
+    }
+
+    .message.success {
+      display: block;
+      background: #e6f7ed;
+      color: #167647;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 25px;
+    }
+
+    .hidden { display: none !important; }
+
+    .welcome {
+      text-align: center;
+      line-height: 2;
+    }
+
+    .welcome h2 { margin-bottom: 10px; }
+
+    .welcome p { color: var(--muted); }
+
+    .account-info {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      margin: 20px 0;
+      text-align: right;
+      font-size: 14px;
+    }
+
+    @media(max-width: 480px) {
+      .container { padding: 25px 20px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+
+<div class="container" id="authContainer">
+
+  <div class="logo">
+    <div class="logo-icon">A</div>
+    <h1>ASAExams</h1>
+    <p>منصة الاختبارات الإلكترونية</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="loginTab" onclick="showForm('login')">
+      تسجيل الدخول
+    </button>
+    <button class="tab" id="signupTab" onclick="showForm('signup')">
+      إنشاء حساب
+    </button>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <form id="loginForm">
+    <div class="field">
+      <label>رقم الهاتف</label>
+      <input id="loginPhone" type="tel" maxlength="11"
+        inputmode="numeric" placeholder="أدخل رقم الهاتف" required>
+    </div>
+
+    <div class="field">
+      <label>كلمة المرور</label>
+      <input id="loginPassword" type="password"
+        placeholder="أدخل كلمة المرور" required>
+    </div>
+
+    <button class="main-btn" type="submit">تسجيل الدخول</button>
+  </form>
+
+  <form id="signupForm" class="hidden">
+    <div class="field">
+      <label>الاسم بالكامل</label>
+      <input id="signupName" type="text"
+        placeholder="أدخل اسمك بالكامل" required>
+    </div>
+
+    <div class="field">
+      <label>رقم الهاتف</label>
+      <input id="signupPhone" type="tel" maxlength="11"
+        inputmode="numeric" placeholder="11 رقمًا" required>
+    </div>
+
+    <div class="field">
+      <label>كلمة المرور</label>
+      <input id="signupPassword" type="password"
+        minlength="6" placeholder="6 أحرف على الأقل" required>
+    </div>
+
+    <div class="field">
+      <label>تأكيد كلمة المرور</label>
+      <input id="confirmPassword" type="password"
+        minlength="6" placeholder="أعد كتابة كلمة المرور" required>
+    </div>
+
+    <button class="main-btn" type="submit">إنشاء الحساب</button>
+  </form>
+
+  <div class="footer">
+    ASAExams © 2026 - جميع الحقوق محفوظة
+  </div>
+
+</div>
+
+<div class="container hidden" id="dashboard">
+  <div class="welcome">
+    <div class="logo-icon">A</div>
+    <h2 id="welcomeTitle">مرحبًا بك</h2>
+    <p>تم تسجيل الدخول بنجاح</p>
+
+    <div class="account-info" id="accountInfo"></div>
+
+    <button class="main-btn" onclick="logout()">تسجيل الخروج</button>
+  </div>
+</div>
+
+<script>
+  // Supabase connection
+  const SUPABASE_URL = "https://rxuvfgpaprscatmyyavp.supabase.co";
+
+  const SUPABASE_KEY =
+    "sb_publishable_WAu_NVJD5scxTwaGkL4fgw_hLY13nOi";
+
+  const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const $ = id => document.getElementById(id);
+
+  let currentForm = "login";
+
+  // Theme
+  function toggleTheme() {
+    document.body.classList.toggle("dark");
+
+    const dark = document.body.classList.contains("dark");
+
+    $("themeBtn").textContent = dark ? "☀️" : "🌙";
+
+    localStorage.setItem("asa_theme", dark ? "dark" : "light");
+  }
+
+  if (localStorage.getItem("asa_theme") === "dark") {
+    document.body.classList.add("dark");
+    $("themeBtn").textContent = "☀️";
+  }
+
+  // Forms
+  function showForm(type) {
+    currentForm = type;
+
+    $("loginForm").classList.toggle("hidden", type !== "login");
+    $("signupForm").classList.toggle("hidden", type !== "signup");
+
+    $("loginTab").classList.toggle("active", type === "login");
+    $("signupTab").classList.toggle("active", type === "signup");
+
+    hideMessage();
+  }
+
+  function showMessage(message, type) {
+    $("message").textContent = message;
+    $("message").className = "message " + type;
+  }
+
+  function hideMessage() {
+    $("message").textContent = "";
+    $("message").className = "message";
+  }
+
+  function emailFromPhone(phone) {
+    return phone + "@asaexams.local";
+  }
+
+  function validPhone(phone) {
+    return /^[0-9]{11}$/.test(phone);
+  }
+
+  function setLoading(form, loading) {
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = loading;
+    btn.textContent = loading ? "جاري التنفيذ..." :
+      (form.id === "loginForm" ? "تسجيل الدخول" : "إنشاء الحساب");
+  }
+
+  // Signup
+  $("signupForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const name = $("signupName").value.trim();
+    const phone = $("signupPhone").value.trim();
+    const password = $("signupPassword").value;
+    const confirm = $("confirmPassword").value;
+
+    if (!validPhone(phone)) {
+      return showMessage("رقم الهاتف يجب أن يتكون من 11 رقمًا.", "error");
+    }
+
+    if (password.length < 6) {
+      return showMessage("كلمة المرور يجب ألا تقل عن 6 أحرف.", "error");
+    }
+
+    if (password !== confirm) {
+      return showMessage("كلمتا المرور غير متطابقتين.", "error");
+    }
+
+    setLoading(form, true);
+    hideMessage();
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: emailFromPhone(phone),
+        password: password,
+        options: {
+          data: {
+            phone: phone,
+            display_name: name
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        await loadAccount(data.user);
+      } else {
+        showMessage(
+          "تم إنشاء الحساب. حاول تسجيل الدخول الآن.",
+          "success"
+        );
+        showForm("login");
+        $("loginPhone").value = phone;
+      }
+
+    } catch (error) {
+      showMessage(error.message, "error");
+    } finally {
+      setLoading(form, false);
+    }
+  });
+
+  // Login
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const phone = $("loginPhone").value.trim();
+    const password = $("loginPassword").value;
+
+    if (!validPhone(phone)) {
+      return showMessage("أدخل رقم هاتف صحيحًا مكونًا من 11 رقمًا.", "error");
+    }
+
+    setLoading(form, true);
+    hideMessage();
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailFromPhone(phone),
+        password: password
+      });
+
+      if (error) throw error;
+
+      await loadAccount(data.user);
+
+    } catch (error) {
+      showMessage("رقم الهاتف أو كلمة المرور غير صحيحة.", "error");
+    } finally {
+      setLoading(form, false);
+    }
+  });
+
+  // Load account
+  async function loadAccount(user) {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("id, phone, display_name, role, is_active")
+      .eq("id", user.id)
+      .single();
+
+    if (error || !profile) {
+      await supabase.auth.signOut();
+      throw new Error("تعذر تحميل بيانات الحساب.");
+    }
+
+    if (!profile.is_active) {
+      await supabase.auth.signOut();
+      throw new Error("هذا الحساب معطل. يرجى التواصل مع الأدمن.");
+    }
+
+    $("authContainer").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+
+    $("welcomeTitle").textContent =
+      "أهلًا " + (profile.display_name || "بك");
+
+    $("accountInfo").textContent =
+      "رقم الهاتف: " + profile.phone +
+      " | نوع الحساب: " +
+      (profile.role === "admin" ? "أدمن" : "طالب");
+
+    localStorage.setItem(
+      "asa_user_theme_" + profile.id,
+      localStorage.getItem("asa_theme") || "light"
+    );
+  }
+
+  // Logout
+  async function logout() {
+    await supabase.auth.signOut();
+    $("dashboard").classList.add("hidden");
+    $("authContainer").classList.remove("hidden");
+    $("loginPassword").value = "";
+    showForm("login");
+  }
+
+  // Restore session
+  async function restoreSession() {
+    const { data } = await supabase.auth.getSession();
+
+    if (data.session) {
+      await loadAccount(data.session.user);
+    }
+  }
+
+  restoreSession().catch(error => {
+    console.error(error);
+    showMessage(error.message, "error");
+  });
+</script>
+
+</body>
+</html>
